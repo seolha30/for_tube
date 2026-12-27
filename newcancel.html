@@ -121,6 +121,60 @@
             border-left: 4px solid #667eea;
         }
 
+        /* 제품마다 로고 색에 맞춘 파스텔 색 (2026-12-28 사장님 지시: 어느 제품 구독인지 한눈에 보이게) */
+        .subscription-item { word-break: keep-all; }
+        .subscription-item .btn { padding: 14px 10px; }
+        .subscription-item.tube { background: #ffe6ea; border-color: #dd1c1c; }
+        .subscription-item.make { background: #e0f6e8; border-color: #17a554; }
+        .subscription-item.tube.make { background: linear-gradient(135deg, #ffe6ea 45%, #e0f6e8 55%); }
+        .subscription-item.check { background: #fff0d4; border-color: #ff8a00; }
+
+        .subscription-info h3.brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 26px;
+            margin-bottom: 14px;
+        }
+
+        .brand img {
+            width: 48px;
+            height: 48px;
+            flex: none;
+        }
+
+        @media (max-width: 520px) { .subscription-item.tube.make h3.brand { flex-wrap: wrap; } }
+        @media (max-width: 360px) { .subscription-info h3.brand { font-size: 20px; } }
+
+        .brands {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .brands span {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 14px 6px 7px;
+            border-radius: 30px;
+            color: #333;
+            font-size: 16px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .brands img {
+            width: 28px;
+            height: 28px;
+        }
+
+        .brands .tube { background: #ffe6ea; }
+        .brands .make { background: #e0f6e8; }
+        .brands .check { background: #fff0d4; }
+
         .subscription-info {
             margin-bottom: 15px;
         }
@@ -259,7 +313,7 @@
             margin-top: 10px;
             font-size: 15px;
             font-weight: 700;
-            color: #d63031;
+            color: #b71c1c;
             line-height: 1.6;
         }
 
@@ -279,7 +333,12 @@
     <div class="container">
         <div class="header">
             <h1>🔍 구독 해지</h1>
-            <p>튜브렌즈 · 메이크렌즈 · 체크렌즈 구독 해지 페이지입니다</p>
+            <div class="brands">
+                <span class="tube"><img src="https://raw.githubusercontent.com/seolha30/Tubelens/refs/heads/main/tubelens-logo.png" alt="">튜브렌즈</span>
+                <span class="make"><img src="https://raw.githubusercontent.com/seolha30/Tubelens/refs/heads/main/makelens-logo.png" alt="">메이크렌즈</span>
+                <span class="check"><img src="https://checklens-page.tubelens24.workers.dev/v1/logo.png" alt="">체크렌즈</span>
+            </div>
+            <p>구독 해지 페이지입니다</p>
             <p class="shonote">쇼핑렌즈 1년 이용권은 구독이 아니라 해지 대상이 아닙니다</p>
         </div>
 
@@ -441,6 +500,13 @@
             document.getElementById('loading').style.display = 'none';
         }
 
+        // 제품 이름에 맞는 색과 로고. 로고는 페이지 맨 위에 있는 그림을 같이 쓴다
+        const BRANDS = [[/튜브렌즈|tube|풀패키지/i, 'tube', '튜브렌즈'], [/메이크렌즈|make|풀패키지/i, 'make', '메이크렌즈'], [/체크렌즈|check/i, 'check', '체크렌즈']];
+        // 「Tube & Make 풀패키지」는 두 제품이 함께 나온다. 모르는 이름이면 빈 목록
+        function brandsOf(product) {
+            return BRANDS.filter(function (b) { return b[0].test(String(product || '').replace(/\s/g, '')); });
+        }
+
         // 구독 목록 표시
         function displaySubscriptions(subscriptions) {
             const container = document.getElementById('subscriptionItems');
@@ -448,13 +514,18 @@
 
             subscriptions.forEach(function (sub, index) {
                 const item = document.createElement('div');
-                item.className = 'subscription-item';
+                const brands = brandsOf(sub.product);
+                item.className = ['subscription-item'].concat(brands.map(function (b) { return b[1]; })).join(' ');
 
                 const info = document.createElement('div');
                 info.className = 'subscription-info';
 
                 const title = document.createElement('h3');
                 title.textContent = sub.product || '구독 상품';
+                if (brands.length) {
+                    title.className = 'brand';
+                    title.prepend.apply(title, brands.map(function (b) { return document.querySelector('.brands .' + b[1] + ' img').cloneNode(); }));
+                }
                 info.appendChild(title);
 
                 const nameP = document.createElement('p');
@@ -499,7 +570,7 @@
 
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-danger';
-                btn.textContent = '🚫 래피드에서 구독 해지하기';
+                btn.textContent = '🚫 래피드에서 ' + (brands.length ? brands.map(function (b) { return b[2]; }).join(' · ') + ' ' : '') + '구독 해지하기';
                 btn.onclick = function () { goCancel(sub.oid); };
                 item.appendChild(btn);
 
